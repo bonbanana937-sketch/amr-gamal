@@ -155,6 +155,34 @@
     });
   });
 
+  /* ---------- pos gallery lightbox ---------- */
+  var shots = document.querySelectorAll('.pos-gallery .shot');
+  if (shots.length) {
+    var lb = document.createElement('div');
+    lb.className = 'lightbox';
+    lb.setAttribute('role', 'dialog');
+    lb.innerHTML = '<button class="lb-close" type="button" aria-label="إغلاق">\u00d7</button><img alt="">';
+    document.body.appendChild(lb);
+    var lbImg = lb.querySelector('img');
+    var closeLb = function () {
+      lb.classList.remove('on');
+      document.documentElement.style.overflow = '';
+    };
+    shots.forEach(function (fig) {
+      fig.addEventListener('click', function () {
+        var img = fig.querySelector('img');
+        lbImg.src = fig.getAttribute('data-full') || img.currentSrc || img.src;
+        lbImg.alt = img.alt || '';
+        lb.classList.add('on');
+        document.documentElement.style.overflow = 'hidden';
+      });
+    });
+    lb.addEventListener('click', closeLb);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeLb();
+    });
+  }
+
   /* ---------- footer year ---------- */
   document.querySelectorAll('.year').forEach(function (el) {
     el.textContent = String(new Date().getFullYear());
