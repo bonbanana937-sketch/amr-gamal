@@ -473,35 +473,52 @@ html.js .reveal.in{opacity:1;transform:none}
   html{scroll-behavior:auto}
 }
 
-/* ===== floating word cloud (every word drifts on its own) ===== */
+/* ===== word band: every word framed in a red neon rectangle, sliding sideways ===== */
 .wordcloud-band{
   position:relative;z-index:3;overflow:hidden;
   border-block:1px solid var(--line);
   background:
     radial-gradient(70% 140% at 50% 50%,rgba(232,180,95,.06),transparent 72%),
     linear-gradient(90deg,rgba(232,180,95,.04),transparent 32%,transparent 68%,rgba(155,140,255,.045));
-  padding:clamp(18px,2.8vw,34px) 0;
+  padding:clamp(20px,3vw,38px) 0;
 }
 .wordcloud-band::before{
   content:"";position:absolute;left:50%;top:50%;width:min(780px,96vw);height:min(300px,74%);
   transform:translate(-50%,-50%);pointer-events:none;
-  background:radial-gradient(closest-side,rgba(232,180,95,.15),rgba(155,140,255,.08) 56%,transparent 76%);
+  background:radial-gradient(closest-side,rgba(232,180,95,.13),rgba(155,140,255,.07) 56%,transparent 76%);
   filter:blur(12px);
 }
 .cloud{
   position:relative;width:min(1060px,92vw);margin-inline:auto;
-  height:clamp(250px,28vw,310px);
+  height:clamp(280px,30vw,340px);
 }
 .wc{
-  display:inline-block;font-weight:600;line-height:1.15;letter-spacing:.2px;white-space:nowrap;
-  transition:filter .35s var(--ease);
+  --amp:20px;
+  display:inline-block;position:relative;
+  padding:.36em .8em;border-radius:9px;
+  font-weight:600;line-height:1.2;letter-spacing:.2px;white-space:nowrap;
+  background:rgba(255,68,68,.05);
+  border:1.5px solid rgba(255,72,72,.9);
+  box-shadow:
+    0 0 4px rgba(255,72,72,.95),
+    0 0 14px rgba(255,72,72,.55),
+    0 0 30px rgba(255,72,72,.26),
+    inset 0 0 14px rgba(255,72,72,.12);
+  transition:filter .35s var(--ease),box-shadow .35s var(--ease);
 }
 .cloud-on .wc{
   position:absolute;left:0;top:0;
-  animation:wcDrift var(--dur,15s) ease-in-out var(--delay,0s) infinite alternate;
+  animation:wcSlide var(--dur,6s) ease-in-out var(--delay,0s) infinite alternate;
   will-change:transform;
 }
-.cloud-on .wc:hover{filter:brightness(1.35);z-index:3}
+.cloud-on .wc:hover{
+  filter:brightness(1.25);z-index:3;
+  box-shadow:
+    0 0 6px rgba(255,72,72,1),
+    0 0 20px rgba(255,72,72,.72),
+    0 0 42px rgba(255,72,72,.36),
+    inset 0 0 16px rgba(255,72,72,.2);
+}
 .wc-xl{font-size:clamp(23px,2.4vw,33px);font-weight:700;letter-spacing:-.3px}
 .wc-lg{font-size:clamp(18px,1.8vw,25px);font-weight:700}
 .wc-md{font-size:clamp(15px,1.3vw,19px)}
@@ -509,26 +526,33 @@ html.js .reveal.in{opacity:1;transform:none}
 .wc-gold{color:#fff3dc;text-shadow:0 0 5px rgba(255,243,220,.9),0 0 12px rgba(232,180,95,.95),0 0 26px rgba(232,180,95,.6),0 0 52px rgba(232,180,95,.34)}
 .wc-violet{color:#efe9ff;text-shadow:0 0 5px rgba(239,233,255,.9),0 0 12px rgba(155,140,255,1),0 0 26px rgba(155,140,255,.62),0 0 52px rgba(155,140,255,.32)}
 .wc-mint{color:#e7fff5;text-shadow:0 0 5px rgba(231,255,245,.9),0 0 12px rgba(126,224,184,.95),0 0 26px rgba(126,224,184,.56),0 0 52px rgba(126,224,184,.3)}
-@keyframes wcDrift{
-  0%{transform:translate3d(0,0,0)}
-  25%{transform:translate3d(var(--x1,0px),var(--y1,0px),0)}
-  50%{transform:translate3d(var(--x2,0px),var(--y2,0px),0)}
-  75%{transform:translate3d(var(--x3,0px),var(--y3,0px),0)}
-  100%{transform:translate3d(var(--x4,0px),var(--y4,0px),0)}
+@keyframes wcSlide{
+  from{transform:translate3d(calc(var(--amp) * -1),0,0)}
+  to{transform:translate3d(var(--amp),0,0)}
 }
 @media (max-width:900px){
-  .cloud{width:94vw;height:clamp(300px,66vw,400px)}
+  .cloud{width:94vw;height:clamp(330px,88vw,450px)}
+  .wc{padding:.34em .72em}
   .wc-xl{font-size:22px}
   .wc-lg{font-size:18px}
   .wc-md{font-size:15px}
   .wc-sm{font-size:13px}
 }
 @media (max-width:700px){
-  .cloud{width:94vw;height:clamp(330px,104vw,460px)}
+  .cloud{width:94vw;height:clamp(380px,112vw,520px)}
+  .wc{padding:.32em .66em}
   .wc-xl{font-size:20px}
   .wc-lg{font-size:17px}
   .wc-md{font-size:14.5px}
   .wc-sm{font-size:13px}
+}
+@media (max-width:400px){
+  .cloud{width:96vw;height:clamp(420px,135vw,580px)}
+  .wc{padding:.3em .6em;border-width:1.3px}
+  .wc-xl{font-size:19px}
+  .wc-lg{font-size:16px}
+  .wc-md{font-size:14px}
+  .wc-sm{font-size:12.5px}
 }
 @media (prefers-reduced-motion: reduce){
   .cloud-on .wc{animation:none}
