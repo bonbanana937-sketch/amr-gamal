@@ -5,6 +5,184 @@
   var html = document.documentElement;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* ---------- neon cursor ---------- */
+  (function neonCursor() {
+    var el = document.createElement('div');
+    el.className = 'neon-cursor';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<span class="nc-ring"></span><span class="nc-dot"></span>';
+    document.body.appendChild(el);
+
+    var dot = el.querySelector('.nc-dot');
+    var ring = el.querySelector('.nc-ring');
+    var tx = window.innerWidth / 2, ty = window.innerHeight / 2;
+    var rx = tx, ry = ty, seen = false, enabled = false;
+    var ease = reduce ? 1 : 0.2;
+
+    function place(node, x, y) {
+      node.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%,-50%)';
+    }
+    function enable() {
+      if (enabled) return;
+      enabled = true;
+      html.classList.add('neon-on');
+      el.classList.add('on');
+    }
+
+    document.addEventListener('pointermove', function (e) {
+      if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      enable();
+      tx = e.clientX; ty = e.clientY;
+      place(dot, tx, ty);
+      if (!seen) { seen = true; rx = tx; ry = ty; }
+    }, { passive: true });
+
+    (function loop() {
+      if (enabled) {
+        rx += (tx - rx) * ease;
+        ry += (ty - ry) * ease;
+        place(ring, rx, ry);
+      }
+      requestAnimationFrame(loop);
+    })();
+
+    document.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      enable();
+      el.classList.add('is-down');
+      var rip = document.createElement('span');
+      rip.className = 'nc-ripple';
+      rip.style.left = e.clientX + 'px';
+      rip.style.top = e.clientY + 'px';
+      document.body.appendChild(rip);
+      setTimeout(function () { if (rip.parentNode) rip.parentNode.removeChild(rip); }, 620);
+    });
+    document.addEventListener('pointerup', function () { el.classList.remove('is-down'); });
+    document.addEventListener('pointercancel', function () { el.classList.remove('is-down'); });
+    document.addEventListener('pointerleave', function () { el.classList.remove('on'); seen = false; });
+    document.addEventListener('pointerover', function (e) {
+      var t = e.target;
+      el.classList.toggle('is-hot', !!(t && t.closest && t.closest('a,button,[role="button"],.shot')));
+    });
+  })();
+
+  /* ---------- welcome overlay + Egyptian greeting ---------- */
+  (function welcome() {
+    var box = document.getElementById('welcome');
+    if (!box) return;
+    var startBtn = document.getElementById('welcomeStart');
+    var closeBtn = document.getElementById('welcomeClose');
+    var note = document.getElementById('welcomeNote');
+    var synth = window.speechSynthesis || null;
+    var spoken = false;
+    var noVoice = false;
+
+    var SCRIPT = {
+      ar: [
+        '\u0623\u0647\u0644\u0627\u064b \u0628\u064a\u0643 \u0641\u064a \u0645\u0648\u0642\u0639\u0646\u0627.',
+        '\u0623\u0646\u0627 \u0639\u0645\u0631\u0648 \u062c\u0645\u0627\u0644\u060c \u0645\u0628\u0631\u0645\u062c \u0648\u0645\u0635\u0645\u0645. \u0628\u0628\u0646\u064a \u062a\u0637\u0628\u064a\u0642\u0627\u062a \u0648\u0623\u0646\u0638\u0645\u0629 \u0643\u0627\u0634\u064a\u0631 \u0648\u0623\u062f\u0648\u0627\u062a \u0623\u062a\u0645\u062a\u0629 \u0648\u0645\u062d\u062a\u0648\u0649 \u0641\u064a\u062f\u064a\u0648\u060c \u0645\u0646 \u0627\u0644\u0641\u0643\u0631\u0629 \u0644\u062d\u062f \u0645\u0627 \u0627\u0644\u0628\u0631\u0646\u0627\u0645\u062c \u064a\u0634\u062a\u063a\u0644 \u0642\u062f\u0627\u0645\u0643.',
+        '\u0648\u062a\u0642\u062f\u0631 \u062a\u062a\u0648\u0627\u0635\u0644 \u0645\u0639\u0627\u0646\u0627 \u0639\u0644\u0649 \u0627\u0644\u0648\u0627\u062a\u0633\u0627\u0628 \u062f\u0644\u0648\u0642\u062a\u064a.'
+      ],
+      en: [
+        'Welcome to my site.',
+        'I am Amr Gamal, a developer and designer. I build apps, POS systems, automation tools and video content, from the first idea until the software runs in front of you.',
+        'And you can reach us on WhatsApp right now.'
+      ]
+    };
+
+    function lang() { return html.getAttribute('data-lang') === 'en' ? 'en' : 'ar'; }
+
+    function pickVoice(code) {
+      if (!synth) return null;
+      var voices = synth.getVoices() || [];
+      var exact = code === 'en' ? /^en([-_]|$)/i : /^ar[-_]EG/i;
+      var loose = code === 'en' ? /^en/i : /^ar/i;
+      var best = null, any = null;
+      for (var i = 0; i < voices.length; i++) {
+        var v = voices[i];
+        if (!v || !v.lang) continue;
+        if (exact.test(v.lang) && !best) best = v;
+        if (!any && loose.test(v.lang)) any = v;
+      }
+      return best || any;
+    }
+
+    function showNoVoice() {
+      noVoice = true;
+      if (note) note.hidden = false;
+      if (startBtn) {
+        var ar = startBtn.querySelector('.ar'), en = startBtn.querySelector('.en');
+        if (ar) ar.textContent = '\u062f\u062e\u0648\u0644 \u0627\u0644\u0645\u0648\u0642\u0639';
+        if (en) en.textContent = 'Enter site';
+      }
+    }
+
+    function speakNow(code, voice) {
+      try { synth.cancel(); } catch (e) {}
+      var lines = SCRIPT[code] || SCRIPT.ar;
+      for (var i = 0; i < lines.length; i++) {
+        var u = new SpeechSynthesisUtterance(lines[i]);
+        u.voice = voice;
+        u.lang = voice.lang || (code === 'en' ? 'en-US' : 'ar-EG');
+        u.rate = code === 'en' ? 0.97 : 0.95;
+        u.pitch = 1.02;
+        u.volume = 1;
+        synth.speak(u);
+      }
+      spoken = true;
+      if (synth.paused) { try { synth.resume(); } catch (e) {} }
+    }
+
+    function start(tries) {
+      tries = tries || 0;
+      if (!synth) { showNoVoice(); return; }
+      var code = lang();
+      var voice = pickVoice(code);
+      if (!voice && tries < 18) {
+        // voices can arrive a moment after load
+        setTimeout(function () { start(tries + 1); }, 120);
+        return;
+      }
+      if (!voice) { showNoVoice(); return; }
+      speakNow(code, voice);
+      setTimeout(close, 850);
+    }
+
+    function close() {
+      html.classList.remove('welcome-on');
+      box.classList.remove('show');
+      try { sessionStorage.setItem('ag-welcome', '1'); } catch (e) {}
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+      if (startBtn) startBtn.blur();
+    }
+
+    var seen = false;
+    try { seen = sessionStorage.getItem('ag-welcome') === '1'; } catch (e) {}
+    if (!seen) {
+      html.classList.add('welcome-on');
+      document.documentElement.style.overflow = 'hidden';
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { box.classList.add('show'); });
+      });
+    }
+
+    if (startBtn) {
+      startBtn.addEventListener('click', function () {
+        if (noVoice) { close(); return; }
+        if (!spoken) start(0);
+      });
+    }
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && html.classList.contains('welcome-on')) close();
+    });
+    window.addEventListener('pagehide', function () {
+      if (synth) { try { synth.cancel(); } catch (e) {} }
+    });
+  })();
+
   /* ---------- language ---------- */
   var TITLES = {
     ar: 'عمرو جمال — تطبيقات وأنظمة ومحتوى',
