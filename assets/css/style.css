@@ -347,7 +347,7 @@ html[dir="rtl"] .marquee-track{animation-direction:reverse}
 html[data-lang="en"] .work-card:hover .work-link svg{transform:translateX(4px)}
 
 /* ---- pos gallery (real screenshots) ---- */
-.pos-gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 18px 18px}
+.pos-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 18px 18px}
 .pos-gallery .shot{
   position:relative;margin:0;border-radius:11px;overflow:hidden;background:#0d0d12;
   border:1px solid rgba(255,255,255,.1);cursor:zoom-in;
