@@ -83,11 +83,14 @@
     }, { passive: true });
   })();
 
-  /* ---------- Egyptian greeting by voice, no gate ---------- */
-  (function greeting() {
-    var synth = window.speechSynthesis;
-    if (!synth) return;
+  /* ---------- welcome voice: recorded clips, in the language the visitor sees ---------- */
+  var welcome = (function greeting() {
+    var CLIPS = {
+      ar: 'assets/audio/welcome-ar.mp3',
+      en: 'assets/audio/welcome-en.mp3'
+    };
 
+    /* spoken only when the clip itself cannot play on this device */
     var SCRIPT = {
       ar: [
         'أهلاً بيك في موقعنا.',
@@ -101,95 +104,124 @@
       ]
     };
 
-    var spoken = false, armed = false, tries = 0;
-    var GESTURES = ['pointerdown', 'pointerup', 'mousemove', 'touchstart', 'keydown', 'wheel', 'scroll'];
+    /* only events that give a page playback permission */
+    var GESTURES = ['pointerdown', 'touchstart', 'keydown', 'click', 'wheel', 'scroll'];
 
-    function lang() { return html.getAttribute('data-lang') === 'en' ? 'en' : 'ar'; }
+    var done = false;        // heard, or given up on: never again on this page load
+    var armed = false;
+    var audio = null;
+    var audioLang = null;
 
-    function pickVoice(code) {
-      var voices = synth.getVoices() || [];
-      var exact = code === 'en' ? /^en([-_]|$)/i : /^ar[-_]EG/i;
-      var loose = code === 'en' ? /^en/i : /^ar/i;
-      var best = null, any = null;
-      for (var i = 0; i < voices.length; i++) {
-        var v = voices[i];
-        if (!v || !v.lang) continue;
-        if (exact.test(v.lang) && !best) best = v;
-        if (!any && loose.test(v.lang)) any = v;
-      }
-      return best || any;
+    function lang() {
+      var attr = html.getAttribute('data-lang');
+      if (attr === 'en' || attr === 'ar') return attr;
+      try { if (localStorage.getItem('ag-lang') === 'en') return 'en'; } catch (e) {}
+      return 'ar';
     }
 
-    function speak() {
-      if (spoken) return false;
-      var code = lang();
-      var voice = pickVoice(code);
-      if (!voice) return false;
-      try { synth.cancel(); } catch (e) {}
+    function clipFor(code) {
+      if (!audio || audioLang !== code) {
+        if (audio) { try { audio.pause(); } catch (e) {} }
+        audio = new Audio(CLIPS[code]);
+        audio.preload = 'auto';
+        audio.setAttribute('playsinline', '');
+        audioLang = code;
+      }
+      return audio;
+    }
+
+    /* never speak the wrong language: no matching voice means silence, not English */
+    function speakFallback(code) {
+      var synth = window.speechSynthesis;
+      if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') return false;
+      var voices = [];
+      try { voices = synth.getVoices() || []; } catch (e) {}
+      var want = code === 'en' ? /^en([-_]|$)/i : /^ar([-_]|$)/i;
+      var pick = null;
+      for (var i = 0; i < voices.length; i++) {
+        var v = voices[i];
+        if (!v || !v.lang || !want.test(v.lang)) continue;
+        if (!pick) pick = v;
+        if (code === 'en' ? /^en[-_]US/i.test(v.lang) : /^ar[-_]EG/i.test(v.lang)) { pick = v; break; }
+      }
+      if (!pick) return false;
+      try { synth.cancel(); } catch (e2) {}
       var lines = SCRIPT[code] || SCRIPT.ar;
-      var started = 0;
-      for (var i = 0; i < lines.length; i++) {
+      for (var j = 0; j < lines.length; j++) {
         try {
-          var u = new SpeechSynthesisUtterance(lines[i]);
-          try { if (voice) u.voice = voice; } catch (e2) {}
-          u.lang = (voice && voice.lang) || (code === 'en' ? 'en-US' : 'ar-EG');
-          u.rate = code === 'en' ? 0.97 : 0.95;
+          var u = new SpeechSynthesisUtterance(lines[j]);
+          u.voice = pick;
+          u.lang = pick.lang;
+          u.rate = 0.96;
           u.pitch = 1.02;
           u.volume = 1;
           synth.speak(u);
-          started++;
-        } catch (e3) {
-          break;
-        }
+        } catch (e3) { break; }
       }
-      if (!started) return false;
-      spoken = true;
-      try { if (synth.paused) synth.resume(); } catch (e4) {}
       return true;
+    }
+
+    function finish() {
+      done = true;
+      disarm();
+    }
+
+    function playNow() {
+      if (done) return;
+      var code = lang();
+      var el = clipFor(code);
+      var p;
+      try { p = el.play(); } catch (e) {
+        if (speakFallback(code)) finish();
+        return;
+      }
+      if (!p || typeof p.then !== 'function') { finish(); return; }
+      p.then(function () {
+        finish();
+      }, function (err) {
+        var name = err && err.name;
+        if (name === 'NotAllowedError' || name === 'AbortError') {
+          arm();                                  // autoplay refused: first real interaction plays it
+          return;
+        }
+        if (speakFallback(code)) { finish(); return; }
+        arm();                                    // clip could not load: try again on a gesture
+      });
     }
 
     function disarm() {
       if (!armed) return;
       armed = false;
-      GESTURES.forEach(function (n) { window.removeEventListener(n, onGesture); });
+      GESTURES.forEach(function (n) { window.removeEventListener(n, onGesture, true); });
     }
 
-    function onGesture() {
-      if (spoken) { disarm(); return; }
-      if (speak()) {
-        disarm();
-        confirm();
-      }
+    function onGesture(e) {
+      if (done) { disarm(); return; }
+      var t = e && e.target;
+      if (t && t.closest && t.closest('#langBtn')) return;   // let the switch land first
+      playNow();
     }
 
     function arm() {
-      if (armed || spoken) return;
+      if (armed || done) return;
       armed = true;
-      GESTURES.forEach(function (n) {
-        window.addEventListener(n, onGesture, { passive: true });
-      });
+      GESTURES.forEach(function (n) { window.addEventListener(n, onGesture, true); });
     }
-
-    /* a browser can report success and stay silent until the visitor interacts */
-    function confirm() {
-      setTimeout(function () {
-        if (spoken && !synth.speaking && !synth.pending) { spoken = false; arm(); }
-      }, 650);
-    }
-
-    function attempt() {
-      if (speak()) { confirm(); return; }
-      if (tries < 6) { tries++; setTimeout(attempt, 220); return; }
-      arm();   // no voice on this device yet: wait for the first interaction
-    }
-
-    arm();     // ready from the first moment, in case autoplay is refused
-    if (document.readyState === 'complete') setTimeout(attempt, 80);
-    else window.addEventListener('load', function () { setTimeout(attempt, 80); });
 
     window.addEventListener('pagehide', function () {
-      try { synth.cancel(); } catch (e) {}
+      if (audio) { try { audio.pause(); } catch (e) {} }
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e2) {}
     });
+
+    arm();
+    function boot() { playNow(); }
+    if (document.readyState === 'complete') setTimeout(boot, 60);
+    else window.addEventListener('load', function () { setTimeout(boot, 60); });
+
+    return {
+      start: function () { playNow(); },
+      isDone: function () { return done; }
+    };
   })();
 
   /* ---------- language ---------- */
@@ -226,6 +258,7 @@
   if (langBtn) {
     langBtn.addEventListener('click', function () {
       applyLang(html.getAttribute('data-lang') === 'ar' ? 'en' : 'ar', true);
+      if (!welcome.isDone()) setTimeout(function () { welcome.start(); }, 140);
     });
   }
 
