@@ -417,8 +417,8 @@ html[dir="rtl"] .steps li::after{inset-inline-start:auto;inset-inline-end:-18px}
 .footer-note{font-size:12px;color:var(--muted-2);width:100%;padding-top:20px;border-top:1px solid var(--line)}
 
 /* ---- reveal ---- */
-html.js .reveal{opacity:0;transform:translateY(22px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
-html.js .reveal.in{opacity:1;transform:none}
+html.reveal-on .reveal{opacity:0;transform:translateY(22px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+html.reveal-on .reveal.in{opacity:1;transform:none}
 
 /* ---- placeholders ---- */
 .ph-note{
@@ -469,7 +469,7 @@ html.js .reveal.in{opacity:1;transform:none}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
-  html.js .reveal{opacity:1;transform:none}
+  html.reveal-on .reveal{opacity:1;transform:none}
   html{scroll-behavior:auto}
 }
 
