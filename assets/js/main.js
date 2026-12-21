@@ -90,14 +90,14 @@
 
     var SCRIPT = {
       ar: [
-        '\u0623\u0647\u0644\u0627\u064b \u0628\u064a\u0643 \u0641\u064a \u0645\u0648\u0642\u0639\u0646\u0627.',
-        '\u0623\u0646\u0627 \u0639\u0645\u0631\u0648 \u062c\u0645\u0627\u0644\u060c \u0645\u0628\u0631\u0645\u062c \u0648\u0645\u0635\u0645\u0645. \u0628\u0628\u0646\u064a \u062a\u0637\u0628\u064a\u0642\u0627\u062a \u0648\u0623\u0646\u0638\u0645\u0629 \u0643\u0627\u0634\u064a\u0631 \u0648\u0623\u062f\u0648\u0627\u062a \u0623\u062a\u0645\u062a\u0629 \u0648\u0645\u062d\u062a\u0648\u0649 \u0641\u064a\u062f\u064a\u0648\u060c \u0645\u0646 \u0627\u0644\u0641\u0643\u0631\u0629 \u0644\u062d\u062f \u0645\u0627 \u0627\u0644\u0628\u0631\u0646\u0627\u0645\u062c \u064a\u0634\u062a\u063a\u0644 \u0642\u062f\u0627\u0645\u0643.',
-        '\u0648\u062a\u0642\u062f\u0631 \u062a\u062a\u0648\u0627\u0635\u0644 \u0645\u0639\u0627\u0646\u0627 \u0639\u0644\u0649 \u0627\u0644\u0648\u0627\u062a\u0633\u0627\u0628 \u062f\u0644\u0648\u0642\u062a\u064a.'
+        'أهلاً بيك في موقعنا.',
+        'أنا عمرو جمال، مبرمج ومصمم ببني تطبيقات وأنظمة كاشير ومحتوى فيديو، من الفكرة للتسليم.',
+        'تقدر تتواصل معانا على الواتساب دلوقتي.'
       ],
       en: [
-        'Welcome to my site.',
-        'I am Amr Gamal, a developer and designer. I build apps, POS systems, automation tools and video content, from the first idea until the software runs in front of you.',
-        'And you can reach us on WhatsApp right now.'
+        'Welcome to our site.',
+        "I'm Amr Gamal, a developer and designer building apps, POS systems and video content, from idea to delivery.",
+        'You can reach us on WhatsApp right now.'
       ]
     };
 
