@@ -121,17 +121,25 @@
     function speakNow(code, voice) {
       try { synth.cancel(); } catch (e) {}
       var lines = SCRIPT[code] || SCRIPT.ar;
+      var started = 0;
       for (var i = 0; i < lines.length; i++) {
-        var u = new SpeechSynthesisUtterance(lines[i]);
-        u.voice = voice;
-        u.lang = voice.lang || (code === 'en' ? 'en-US' : 'ar-EG');
-        u.rate = code === 'en' ? 0.97 : 0.95;
-        u.pitch = 1.02;
-        u.volume = 1;
-        synth.speak(u);
+        try {
+          var u = new SpeechSynthesisUtterance(lines[i]);
+          try { if (voice) u.voice = voice; } catch (e2) {}
+          u.lang = (voice && voice.lang) || (code === 'en' ? 'en-US' : 'ar-EG');
+          u.rate = code === 'en' ? 0.97 : 0.95;
+          u.pitch = 1.02;
+          u.volume = 1;
+          synth.speak(u);
+          started++;
+        } catch (e3) {
+          break;
+        }
       }
+      if (!started) return false;
       spoken = true;
-      if (synth.paused) { try { synth.resume(); } catch (e) {} }
+      try { if (synth.paused) synth.resume(); } catch (e4) {}
+      return true;
     }
 
     function start(tries) {
@@ -145,7 +153,7 @@
         return;
       }
       if (!voice) { showNoVoice(); return; }
-      speakNow(code, voice);
+      if (!speakNow(code, voice)) { showNoVoice(); return; }
       setTimeout(close, 850);
     }
 
