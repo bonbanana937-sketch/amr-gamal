@@ -492,7 +492,7 @@ html.js .reveal.in{opacity:1;transform:none}
 
 /* the one prominent banner */
 .neon-banner{
-  position:relative;display:flex;overflow:hidden;
+  position:relative;display:flex;overflow:hidden;direction:ltr;
   width:min(1080px,92vw);margin-inline:auto;
   padding-block:clamp(16px,2.2vw,26px);
   border-radius:18px;
@@ -506,18 +506,18 @@ html.js .reveal.in{opacity:1;transform:none}
 
 /* the moving strip: two identical groups, so the loop has no seam */
 .neon-track{
-  display:flex;flex:0 0 auto;width:max-content;
+  display:flex;flex:0 0 auto;width:max-content;direction:ltr;
   animation:neonMarquee 36s linear infinite;
   will-change:transform;
 }
 .neon-group{
-  display:flex;align-items:center;
+  display:flex;align-items:center;direction:ltr;
   gap:clamp(20px,2.6vw,40px);
   padding-inline:clamp(10px,1.3vw,20px);
 }
 @keyframes neonMarquee{
   from{transform:translate3d(0,0,0)}
-  to{transform:translate3d(50%,0,0)}
+  to{transform:translate3d(-50%,0,0)}
 }
 @keyframes neonFrame{
   0%,100%{
@@ -550,6 +550,7 @@ html.js .reveal.in{opacity:1;transform:none}
 /* the words themselves: no frames, just neon text inside the banner */
 .wc{
   display:inline-block;position:relative;flex:0 0 auto;
+  direction:rtl;unicode-bidi:isolate;
   font-weight:600;line-height:1.25;letter-spacing:.2px;white-space:nowrap;
   transition:filter .35s var(--ease);
 }
@@ -629,4 +630,3 @@ html.neon-on input,html.neon-on textarea,html.neon-on select{cursor:auto!importa
   from{opacity:.95;width:14px;height:14px;border-color:rgba(232,180,95,.9)}
   to{opacity:0;width:66px;height:66px;border-color:rgba(155,140,255,.15)}
 }
-
