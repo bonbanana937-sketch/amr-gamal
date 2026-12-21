@@ -376,7 +376,8 @@
     el.textContent = String(new Date().getFullYear());
   });
 
-  /* ---------- floating word cloud ---------- */
+  /* ---------- word band: each word slides sideways inside its own red neon frame ---------- */
+
   function layoutCloud() {
     var cloud = document.getElementById('cloud');
     if (!cloud) return;
@@ -387,10 +388,9 @@
     if (!W || !H) return;
 
     var narrow = W < 620;
-    var ampX = narrow ? 10 : 18;
-    var ampY = narrow ? 8 : 14;
-    var pad = ampX + (narrow ? 6 : 10);
-    var gap = ampX + (narrow ? 4 : 10);
+    var maxAmp = narrow ? 11 : 22;
+    var pad = maxAmp + 8;
+    var gap = maxAmp * 2 + 2;
 
     /* stable layout for a given viewport, so a resize does not reshuffle the cloud */
     var seed = 0x9e3779b9 ^ (W * 31 + H);
@@ -452,10 +452,14 @@
         fits = !hits(placed, x, y, w, h, gap);
       }
       if (!fits) {
-        for (var k = 0; k < 120 && !fits; k++) {
-          x = pad + rnd() * maxX;
-          y = pad + rnd() * maxY;
-          fits = !hits(placed, x, y, w, h, 0);
+        /* systematic sweep with a tightening gap, so a crowded screen still lands without overlap */
+        var gaps = [gap, gap * 0.5, 2, 0];
+        for (var g = 0; g < gaps.length && !fits; g++) {
+          for (var sy = pad; sy <= pad + maxY + 0.5 && !fits; sy += 3) {
+            for (var sx = pad; sx <= pad + maxX + 0.5; sx += 6) {
+              if (!hits(placed, sx, sy, w, h, gaps[g])) { x = sx; y = sy; fits = true; break; }
+            }
+          }
         }
       }
 
@@ -463,13 +467,12 @@
       el.style.top = Math.round(y) + 'px';
       placed.push({ x: x, y: y, w: w, h: h });
 
-      var d = 11 + rnd() * 9;
-      el.style.setProperty('--dur', d.toFixed(2) + 's');
-      el.style.setProperty('--delay', (-rnd() * d).toFixed(2) + 's');
-      ['x1', 'y1', 'x2', 'y2', 'x3', 'y3', 'x4', 'y4'].forEach(function (key) {
-        var amp = key.charAt(0) === 'x' ? ampX : ampY;
-        el.style.setProperty('--' + key, ((rnd() * 2 - 1) * amp).toFixed(1) + 'px');
-      });
+      /* sideways only, medium speed: each word covers its swing in about five to seven seconds */
+      var amp = maxAmp * (0.7 + rnd() * 0.3);
+      var dur = 4.6 + rnd() * 2;
+      el.style.setProperty('--amp', amp.toFixed(1) + 'px');
+      el.style.setProperty('--dur', dur.toFixed(2) + 's');
+      el.style.setProperty('--delay', (-rnd() * dur).toFixed(2) + 's');
     });
 
     cloud.classList.add('cloud-on');
