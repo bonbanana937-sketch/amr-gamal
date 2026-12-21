@@ -86,8 +86,8 @@
   /* ---------- welcome voice: recorded clips, in the language the visitor sees ---------- */
   var welcome = (function greeting() {
     var CLIPS = {
-      ar: 'assets/audio/welcome-ar.mp3',
-      en: 'assets/audio/welcome-en.mp3'
+      ar: 'assets/audio/welcome-ar.mp3?v=2',
+      en: 'assets/audio/welcome-en.mp3?v=2'
     };
 
     /* spoken only when the clip itself cannot play on this device */
