@@ -266,10 +266,14 @@
   }
 
   /* ---------- reveal on scroll ---------- */
+  /* fail-open: content is visible by default; it is only hidden once this script
+     has actually built the observer, and everything on screen is revealed as a
+     safety net if the observer never fires. */
   var revealEls = document.querySelectorAll('.reveal');
   if (!('IntersectionObserver' in window) || reduce) {
     revealEls.forEach(function (el) { el.classList.add('in'); });
   } else {
+    document.documentElement.classList.add('reveal-on');
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
@@ -281,6 +285,12 @@
       });
     }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
     revealEls.forEach(function (el) { io.observe(el); });
+    setTimeout(function () {
+      revealEls.forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.top < window.innerHeight && r.bottom > 0) el.classList.add('in');
+      });
+    }, 1200);
   }
 
   /* ---------- counters ---------- */
