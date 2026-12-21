@@ -228,6 +228,53 @@
     };
   })();
 
+  /* ---------- click tick: a soft tick on every left click or tap ---------- */
+  (function clickTick() {
+    var SRC = 'assets/audio/click.mp3?v=1';
+    var POOL = 3;          // a few players so quick repeats never cut each other off
+    var VOLUME = 0.3;      // sits under the greeting, never over it
+    var THROTTLE = 40;     // ms
+
+    var pool = [], turn = 0, last = 0;
+
+    for (var i = 0; i < POOL; i++) {
+      var el = new Audio(SRC);
+      el.preload = 'auto';
+      el.volume = VOLUME;
+      el.id = 'clickAudio' + i;
+      el.setAttribute('aria-hidden', 'true');
+      el.hidden = true;
+      if (document.body) document.body.appendChild(el);
+      pool.push(el);
+    }
+
+    function tick() {
+      var now = Date.now();
+      if (now - last < THROTTLE) return;
+      last = now;
+      var el = pool[turn];
+      turn = (turn + 1) % POOL;
+      try {
+        el.currentTime = 0;
+        var p = el.play();
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) {}
+    }
+
+    function onPress(e) {
+      if (!e) return;
+      if (typeof e.button === 'number' && e.button !== 0) return;   // right / middle stay silent
+      tick();
+    }
+
+    document.addEventListener('pointerdown', onPress, true);
+
+    if (!('PointerEvent' in window)) {
+      document.addEventListener('touchstart', onPress, { passive: true, capture: true });
+      document.addEventListener('mousedown', onPress, true);
+    }
+  })();
+
   /* ---------- language ---------- */
   var TITLES = {
     ar: 'عمرو جمال — تطبيقات وأنظمة ومحتوى',
