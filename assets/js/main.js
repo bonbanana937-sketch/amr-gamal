@@ -213,7 +213,6 @@
     var meta = document.querySelector('meta[name="description"]');
     if (meta) meta.setAttribute('content', isAr ? DESCS.ar : DESCS.en);
     if (langLabel) langLabel.textContent = isAr ? 'EN' : 'ع';
-    layoutCloud();
     if (save) {
       try { localStorage.setItem('ag-lang', isAr ? 'ar' : 'en'); } catch (e) {}
     }
@@ -379,4 +378,3 @@
 
 
 })();
-
