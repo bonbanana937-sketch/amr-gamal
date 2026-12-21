@@ -5,8 +5,13 @@
   var html = document.documentElement;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- neon cursor ---------- */
+  /* ---------- neon cursor: always on, never hides ---------- */
   (function neonCursor() {
+    /* touch-only devices keep their native pointer; everything with a mouse or trackpad gets the neon one */
+    var coarse = window.matchMedia('(any-pointer:coarse)').matches;
+    var fine = window.matchMedia('(any-pointer:fine)').matches;
+    if (coarse && !fine) return;
+
     var el = document.createElement('div');
     el.className = 'neon-cursor';
     el.setAttribute('aria-hidden', 'true');
@@ -15,41 +20,46 @@
 
     var dot = el.querySelector('.nc-dot');
     var ring = el.querySelector('.nc-ring');
-    var tx = window.innerWidth / 2, ty = window.innerHeight / 2;
-    var rx = tx, ry = ty, seen = false, enabled = false;
-    var ease = reduce ? 1 : 0.2;
+    var tx = Math.round(window.innerWidth * 0.5);
+    var ty = Math.round(window.innerHeight * 0.42);
+    var rx = tx, ry = ty, moved = false;
+    var ease = reduce ? 1 : 0.22;
 
     function place(node, x, y) {
       node.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%,-50%)';
     }
-    function enable() {
-      if (enabled) return;
-      enabled = true;
-      html.classList.add('neon-on');
-      el.classList.add('on');
+
+    /* visible from the first paint, before the pointer moves at all */
+    html.classList.add('neon-on');
+    el.classList.add('on');
+    place(dot, tx, ty);
+    place(ring, rx, ry);
+
+    function track(x, y) {
+      tx = x; ty = y;
+      if (!moved) { moved = true; rx = x; ry = y; }
+      place(dot, tx, ty);
     }
 
-    document.addEventListener('pointermove', function (e) {
+    function fromEvent(e) {
       if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
-      enable();
-      tx = e.clientX; ty = e.clientY;
-      place(dot, tx, ty);
-      if (!seen) { seen = true; rx = tx; ry = ty; }
-    }, { passive: true });
+      track(e.clientX, e.clientY);
+    }
+
+    window.addEventListener('mousemove', fromEvent, { passive: true });
+    document.addEventListener('pointermove', fromEvent, { passive: true });
 
     (function loop() {
-      if (enabled) {
-        rx += (tx - rx) * ease;
-        ry += (ty - ry) * ease;
-        place(ring, rx, ry);
-      }
+      rx += (tx - rx) * ease;
+      ry += (ty - ry) * ease;
+      place(ring, rx, ry);
       requestAnimationFrame(loop);
     })();
 
     document.addEventListener('pointerdown', function (e) {
       if (e.button !== 0) return;
       if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
-      enable();
+      track(e.clientX, e.clientY);
       el.classList.add('is-down');
       var rip = document.createElement('span');
       rip.className = 'nc-ripple';
@@ -60,23 +70,23 @@
     });
     document.addEventListener('pointerup', function () { el.classList.remove('is-down'); });
     document.addEventListener('pointercancel', function () { el.classList.remove('is-down'); });
-    document.addEventListener('pointerleave', function () { el.classList.remove('on'); seen = false; });
     document.addEventListener('pointerover', function (e) {
       var t = e.target;
       el.classList.toggle('is-hot', !!(t && t.closest && t.closest('a,button,[role="button"],.shot')));
     });
+
+    /* keyboard scrolling moves the page, not the pointer: the cursor stays put and stays visible.
+       Leaving the window does not hide it either, so it is there when the pointer comes back. */
+    window.addEventListener('resize', function () {
+      tx = Math.min(Math.max(tx, 0), window.innerWidth);
+      ty = Math.min(Math.max(ty, 0), window.innerHeight);
+    }, { passive: true });
   })();
 
-  /* ---------- welcome overlay + Egyptian greeting ---------- */
-  (function welcome() {
-    var box = document.getElementById('welcome');
-    if (!box) return;
-    var startBtn = document.getElementById('welcomeStart');
-    var closeBtn = document.getElementById('welcomeClose');
-    var note = document.getElementById('welcomeNote');
-    var synth = window.speechSynthesis || null;
-    var spoken = false;
-    var noVoice = false;
+  /* ---------- Egyptian greeting by voice, no gate ---------- */
+  (function greeting() {
+    var synth = window.speechSynthesis;
+    if (!synth) return;
 
     var SCRIPT = {
       ar: [
@@ -91,10 +101,12 @@
       ]
     };
 
+    var spoken = false, armed = false, tries = 0;
+    var GESTURES = ['pointerdown', 'pointerup', 'mousemove', 'touchstart', 'keydown', 'wheel', 'scroll'];
+
     function lang() { return html.getAttribute('data-lang') === 'en' ? 'en' : 'ar'; }
 
     function pickVoice(code) {
-      if (!synth) return null;
       var voices = synth.getVoices() || [];
       var exact = code === 'en' ? /^en([-_]|$)/i : /^ar[-_]EG/i;
       var loose = code === 'en' ? /^en/i : /^ar/i;
@@ -108,17 +120,11 @@
       return best || any;
     }
 
-    function showNoVoice() {
-      noVoice = true;
-      if (note) note.hidden = false;
-      if (startBtn) {
-        var ar = startBtn.querySelector('.ar'), en = startBtn.querySelector('.en');
-        if (ar) ar.textContent = '\u062f\u062e\u0648\u0644 \u0627\u0644\u0645\u0648\u0642\u0639';
-        if (en) en.textContent = 'Enter site';
-      }
-    }
-
-    function speakNow(code, voice) {
+    function speak() {
+      if (spoken) return false;
+      var code = lang();
+      var voice = pickVoice(code);
+      if (!voice) return false;
       try { synth.cancel(); } catch (e) {}
       var lines = SCRIPT[code] || SCRIPT.ar;
       var started = 0;
@@ -142,52 +148,47 @@
       return true;
     }
 
-    function start(tries) {
-      tries = tries || 0;
-      if (!synth) { showNoVoice(); return; }
-      var code = lang();
-      var voice = pickVoice(code);
-      if (!voice && tries < 18) {
-        // voices can arrive a moment after load
-        setTimeout(function () { start(tries + 1); }, 120);
-        return;
+    function disarm() {
+      if (!armed) return;
+      armed = false;
+      GESTURES.forEach(function (n) { window.removeEventListener(n, onGesture); });
+    }
+
+    function onGesture() {
+      if (spoken) { disarm(); return; }
+      if (speak()) {
+        disarm();
+        confirm();
       }
-      if (!voice) { showNoVoice(); return; }
-      if (!speakNow(code, voice)) { showNoVoice(); return; }
-      setTimeout(close, 850);
     }
 
-    function close() {
-      html.classList.remove('welcome-on');
-      box.classList.remove('show');
-      try { sessionStorage.setItem('ag-welcome', '1'); } catch (e) {}
-      document.documentElement.style.overflow = '';
-      document.body.style.overflow = '';
-      if (startBtn) startBtn.blur();
-    }
-
-    var seen = false;
-    try { seen = sessionStorage.getItem('ag-welcome') === '1'; } catch (e) {}
-    if (!seen) {
-      html.classList.add('welcome-on');
-      document.documentElement.style.overflow = 'hidden';
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () { box.classList.add('show'); });
+    function arm() {
+      if (armed || spoken) return;
+      armed = true;
+      GESTURES.forEach(function (n) {
+        window.addEventListener(n, onGesture, { passive: true });
       });
     }
 
-    if (startBtn) {
-      startBtn.addEventListener('click', function () {
-        if (noVoice) { close(); return; }
-        if (!spoken) start(0);
-      });
+    /* a browser can report success and stay silent until the visitor interacts */
+    function confirm() {
+      setTimeout(function () {
+        if (spoken && !synth.speaking && !synth.pending) { spoken = false; arm(); }
+      }, 650);
     }
-    if (closeBtn) closeBtn.addEventListener('click', close);
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && html.classList.contains('welcome-on')) close();
-    });
+
+    function attempt() {
+      if (speak()) { confirm(); return; }
+      if (tries < 6) { tries++; setTimeout(attempt, 220); return; }
+      arm();   // no voice on this device yet: wait for the first interaction
+    }
+
+    arm();     // ready from the first moment, in case autoplay is refused
+    if (document.readyState === 'complete') setTimeout(attempt, 80);
+    else window.addEventListener('load', function () { setTimeout(attempt, 80); });
+
     window.addEventListener('pagehide', function () {
-      if (synth) { try { synth.cancel(); } catch (e) {} }
+      try { synth.cancel(); } catch (e) {}
     });
   })();
 
@@ -212,6 +213,7 @@
     var meta = document.querySelector('meta[name="description"]');
     if (meta) meta.setAttribute('content', isAr ? DESCS.ar : DESCS.en);
     if (langLabel) langLabel.textContent = isAr ? 'EN' : 'ع';
+    layoutCloud();
     if (save) {
       try { localStorage.setItem('ag-lang', isAr ? 'ar' : 'en'); } catch (e) {}
     }
@@ -373,4 +375,117 @@
   document.querySelectorAll('.year').forEach(function (el) {
     el.textContent = String(new Date().getFullYear());
   });
+
+  /* ---------- floating word cloud ---------- */
+  function layoutCloud() {
+    var cloud = document.getElementById('cloud');
+    if (!cloud) return;
+    var words = Array.prototype.slice.call(cloud.querySelectorAll('.wc'));
+    if (!words.length) return;
+
+    var W = cloud.clientWidth, H = cloud.clientHeight;
+    if (!W || !H) return;
+
+    var narrow = W < 620;
+    var ampX = narrow ? 10 : 18;
+    var ampY = narrow ? 8 : 14;
+    var pad = ampX + (narrow ? 6 : 10);
+    var gap = ampX + (narrow ? 4 : 10);
+
+    /* stable layout for a given viewport, so a resize does not reshuffle the cloud */
+    var seed = 0x9e3779b9 ^ (W * 31 + H);
+    function rnd() {
+      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    function shuffle(arr) {
+      for (var i = arr.length - 1; i > 0; i--) {
+        var j = Math.floor(rnd() * (i + 1));
+        var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      }
+      return arr;
+    }
+    function hits(list, x, y, w, h, g) {
+      for (var i = 0; i < list.length; i++) {
+        var r = list[i];
+        if (x < r.x + r.w + g && x + w + g > r.x && y < r.y + r.h + g && y + h + g > r.y) return true;
+      }
+      return false;
+    }
+
+    /* a coarse grid gives the cloud an even spread; jitter keeps it from looking like a table */
+    var cols = Math.max(2, Math.round(Math.sqrt(words.length * W / H)));
+    var rows = Math.max(1, Math.ceil(words.length / cols));
+    var cw = W / cols, ch = H / rows;
+    var cells = [];
+    for (var c = 0; c < cols; c++) {
+      for (var r = 0; r < rows; r++) cells.push({ c: c, r: r });
+    }
+    shuffle(cells);
+
+    var placed = [];
+    var order = words.slice().sort(function (a, b) {
+      return (b.offsetWidth * b.offsetHeight) - (a.offsetWidth * a.offsetHeight);
+    });
+
+    order.forEach(function (el, idx) {
+      var w = el.offsetWidth, h = el.offsetHeight;
+      var maxX = Math.max(0, W - w - pad * 2);
+      var maxY = Math.max(0, H - h - pad * 2);
+      var x = pad + rnd() * maxX, y = pad + rnd() * maxY;
+      var fits = false;
+
+      var cell = cells[idx % cells.length];
+      var cx0 = cell.c * cw, cy0 = cell.r * ch;
+      for (var i = 0; i < 60 && !fits; i++) {
+        var jx = cx0 + Math.max(0, (cw - w) / 2) + (rnd() - 0.5) * Math.max(0, cw - w) * 0.9;
+        var jy = cy0 + Math.max(0, (ch - h) / 2) + (rnd() - 0.5) * Math.max(0, ch - h) * 0.9;
+        x = Math.min(Math.max(jx, pad), Math.max(pad, W - w - pad));
+        y = Math.min(Math.max(jy, pad), Math.max(pad, H - h - pad));
+        fits = !hits(placed, x, y, w, h, gap);
+      }
+      for (var j = 0; j < 240 && !fits; j++) {
+        x = pad + rnd() * maxX;
+        y = pad + rnd() * maxY;
+        fits = !hits(placed, x, y, w, h, gap);
+      }
+      if (!fits) {
+        for (var k = 0; k < 120 && !fits; k++) {
+          x = pad + rnd() * maxX;
+          y = pad + rnd() * maxY;
+          fits = !hits(placed, x, y, w, h, 0);
+        }
+      }
+
+      el.style.left = Math.round(x) + 'px';
+      el.style.top = Math.round(y) + 'px';
+      placed.push({ x: x, y: y, w: w, h: h });
+
+      var d = 11 + rnd() * 9;
+      el.style.setProperty('--dur', d.toFixed(2) + 's');
+      el.style.setProperty('--delay', (-rnd() * d).toFixed(2) + 's');
+      ['x1', 'y1', 'x2', 'y2', 'x3', 'y3', 'x4', 'y4'].forEach(function (key) {
+        var amp = key.charAt(0) === 'x' ? ampX : ampY;
+        el.style.setProperty('--' + key, ((rnd() * 2 - 1) * amp).toFixed(1) + 'px');
+      });
+    });
+
+    cloud.classList.add('cloud-on');
+  }
+
+  (function startCloud() {
+    layoutCloud();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(layoutCloud).catch(function () {});
+    }
+    window.addEventListener('load', layoutCloud);
+    var t = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(t);
+      t = setTimeout(layoutCloud, 180);
+    }, { passive: true });
+  })();
+
 })();
