@@ -133,28 +133,20 @@
 </section>
 
 <section class="wordcloud-band" aria-label="تطبيقات وأنظمة ومحتوى">
-  <div class="wordcloud">
-    <div class="wc-row">
-      <span class="wc wc-gold wc-xl" style="--dy:-2.5px;--r:-1.2deg"><span class="ar">أنظمة كاشير</span><span class="en">POS systems</span></span>
-      <span class="wc wc-violet wc-sm" style="--dy:5px;--r:1deg"><span class="ar">أتمتة</span><span class="en">Automation</span></span>
-    </div>
-    <div class="wc-row">
-      <span class="wc wc-gold wc-lg" style="--dy:-4.3px;--r:-.8deg"><span class="ar">تطبيقات</span><span class="en">Apps</span></span>
-      <span class="wc wc-mint wc-md" style="--dy:3.1px;--r:1.1deg"><span class="ar">واجهات عربية</span><span class="en">Arabic UI</span></span>
-      <span class="wc wc-gold wc-md" style="--dy:-5.5px;--r:.6deg"><span class="ar">محتوى فيديو</span><span class="en">Video content</span></span>
-    </div>
-    <div class="wc-row">
-      <span class="wc wc-mint wc-md" style="--dy:3.7px;--r:-1.3deg"><span class="ar">أنظمة مطاعم</span><span class="en">Restaurant systems</span></span>
-      <span class="wc wc-gold wc-sm" style="--dy:-3.7px;--r:.9deg"><span class="ar">تطبيقات أندرويد</span><span class="en">Android apps</span></span>
-      <span class="wc wc-violet wc-sm" style="--dy:5.5px;--r:-1deg"><span class="ar">أدوات داخلية</span><span class="en">Internal tools</span></span>
-      <span class="wc wc-violet wc-sm" style="--dy:-5px;--r:1.3deg"><span class="ar">تراخيص</span><span class="en">Licensing</span></span>
-    </div>
-    <div class="wc-row">
-      <span class="wc wc-mint wc-md" style="--dy:4.3px;--r:1.2deg"><span class="ar">تصميم واجهات</span><span class="en">Interface design</span></span>
-      <span class="wc wc-gold wc-sm" style="--dy:-4.3px;--r:-.9deg"><span class="ar">أنظمة مخزون</span><span class="en">Stock systems</span></span>
-      <span class="wc wc-violet wc-sm" style="--dy:5.5px;--r:1.4deg"><span class="ar">تقارير</span><span class="en">Reports</span></span>
-      <span class="wc wc-mint wc-sm" style="--dy:-3.7px;--r:-1.1deg"><span class="ar">واجهات ويب</span><span class="en">Web interfaces</span></span>
-    </div>
+  <div class="cloud" id="cloud">
+    <span class="wc wc-gold wc-xl"><span class="ar">أنظمة كاشير</span><span class="en">POS systems</span></span>
+    <span class="wc wc-gold wc-lg"><span class="ar">تطبيقات</span><span class="en">Apps</span></span>
+    <span class="wc wc-mint wc-md"><span class="ar">واجهات عربية</span><span class="en">Arabic UI</span></span>
+    <span class="wc wc-gold wc-md"><span class="ar">محتوى فيديو</span><span class="en">Video content</span></span>
+    <span class="wc wc-mint wc-md"><span class="ar">أنظمة مطاعم</span><span class="en">Restaurant systems</span></span>
+    <span class="wc wc-violet wc-md"><span class="ar">أتمتة</span><span class="en">Automation</span></span>
+    <span class="wc wc-mint wc-md"><span class="ar">تصميم واجهات</span><span class="en">Interface design</span></span>
+    <span class="wc wc-gold wc-sm"><span class="ar">تطبيقات أندرويد</span><span class="en">Android apps</span></span>
+    <span class="wc wc-violet wc-sm"><span class="ar">أدوات داخلية</span><span class="en">Internal tools</span></span>
+    <span class="wc wc-violet wc-sm"><span class="ar">تراخيص</span><span class="en">Licensing</span></span>
+    <span class="wc wc-gold wc-sm"><span class="ar">أنظمة مخزون</span><span class="en">Stock systems</span></span>
+    <span class="wc wc-violet wc-md"><span class="ar">تقارير</span><span class="en">Reports</span></span>
+    <span class="wc wc-mint wc-sm"><span class="ar">واجهات ويب</span><span class="en">Web interfaces</span></span>
   </div>
 </section>
 
@@ -439,43 +431,6 @@
     </p>
   </div>
 </footer>
-
-<div class="welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeLines">
-  <div class="welcome-card">
-    <button class="welcome-close" id="welcomeClose" type="button" aria-label="إغلاق">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
-    </button>
-    <div class="welcome-avatar">
-      <picture>
-        <source srcset="assets/img/profile.webp" type="image/webp">
-        <img src="assets/img/profile.jpg" alt="عمرو جمال" width="104" height="104">
-      </picture>
-    </div>
-    <p class="welcome-hi"><span class="ar">أهلاً بيك في موقعنا</span><span class="en">Welcome to my site</span></p>
-    <h2 id="welcomeTitle"><span class="ar">عمرو جمال — برمجة وتصميم</span><span class="en">Amr Gamal — code &amp; design</span></h2>
-    <p class="welcome-lines" id="welcomeLines">
-      <span class="ar">أنا عمرو جمال، ببني تطبيقات وأنظمة كاشير وأدوات أتمتة ومحتوى فيديو، من الفكرة لحد ما البرنامج يشتغل قدامك.</span>
-      <span class="en">I'm Amr Gamal — I build apps, POS systems, automation tools and video content, from the first idea until the software runs in front of you.</span>
-    </p>
-    <p class="welcome-lines">
-      <span class="ar">وتقدر تتواصل معانا على الواتساب دلوقتي من غير ما تسيب الصفحة.</span>
-      <span class="en">And you can reach us on WhatsApp right now, without leaving the page.</span>
-    </p>
-    <div class="welcome-actions">
-      <button class="btn btn-primary btn-lg" id="welcomeStart" type="button">
-        <span class="ar">ابدأ</span><span class="en">Start</span>
-      </button>
-      <a class="btn btn-ghost btn-lg" href="https://wa.me/201221731244" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.2 14.8l-.4-.2-2.7.7.7-2.6-.2-.4A8 8 0 0 1 12 4zm-3 4c-.3 0-.7.1-1 .4-.4.4-.8 1-.8 1.8 0 .9.6 1.8 1.6 2.9 1 1.1 2.3 2 3.9 2.5 1 .3 1.6.2 2-.1.4-.3.7-.8.7-1.3 0-.2 0-.4-.3-.6l-1.4-.7c-.2-.1-.4-.1-.6.1l-.5.6c-.1.2-.3.2-.5.1-.7-.3-1.3-.7-1.8-1.3-.4-.5-.7-1-.8-1.2 0-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.4c-.1-.3-.3-.3-.5-.3z"/></svg>
-        <span class="ar">واتساب</span><span class="en">WhatsApp</span>
-      </a>
-    </div>
-    <p class="welcome-note" id="welcomeNote" hidden>
-      <span class="ar">جهازك مفيش عليه صوت عربي، فالكلام مكتوب فوق — تقدر تدخل الموقع عادي.</span>
-      <span class="en">Your device has no Arabic voice, so the greeting is written above — you can still enter the site.</span>
-    </p>
-  </div>
-</div>
 
 <script src="assets/js/main.js"></script>
 </body>
