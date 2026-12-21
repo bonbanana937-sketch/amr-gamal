@@ -121,10 +121,14 @@
 
     function clipFor(code) {
       if (!audio || audioLang !== code) {
-        if (audio) { try { audio.pause(); } catch (e) {} }
+        if (audio && audio.parentNode) { try { audio.pause(); } catch (e) {} audio.parentNode.removeChild(audio); }
         audio = new Audio(CLIPS[code]);
         audio.preload = 'auto';
         audio.setAttribute('playsinline', '');
+        audio.setAttribute('aria-hidden', 'true');
+        audio.id = 'welcomeAudio';
+        audio.hidden = true;
+        if (document.body) document.body.appendChild(audio);
         audioLang = code;
       }
       return audio;
